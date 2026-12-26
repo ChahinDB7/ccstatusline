@@ -46,6 +46,7 @@ Dual runtime: the same source runs under Bun (dev) and the bundled output runs u
 - **renderer.ts** — core pipeline: resolves widgets, applies colors/padding/separators, handles truncation and flex-separator expansion.
 - **FlexMode** (`src/types/FlexMode.ts`) — three terminal-width modes: `full`, `full-minus-40`, `full-until-compact` (default `full-minus-40`).
 - **colors.ts / ansi.ts / color-sanitize.ts** — color definitions, ANSI mapping, sanitization.
+- **color-tiers.ts** — usage-based colors stored per widget as `colorTiers: { enabled, tiers: [{ min, max, color }] }`. Validates hand-edited tiers and falls back to the defaults; the renderer applies the color over a Powerline theme and under the global override. The panel is `src/widgets/shared/color-tiers-editor.tsx`.
 - **powerline.ts / powerline-settings.ts / powerline-theme-index.ts** — Powerline font detection/install and themes.
 - **hyperlink.ts** — OSC 8 terminal hyperlinks (Link widget).
 
@@ -55,7 +56,7 @@ Dual runtime: the same source runs under Bun (dev) and the bundled output runs u
 - **components/items-editor/input-handlers.ts** — keyboard handling for the items editor, unit-tested separately from the component.
 
 ### Widgets (src/widgets/)
-Each widget is a class implementing the `Widget` interface in `src/types/Widget.ts`. Required methods: `getDefaultColor`, `getDescription`, `getDisplayName`, `getCategory`, `getEditorDisplay`, `render`, `supportsRawValue`, `supportsColors`. Optional: `renderEditor` (Ink editor UI), `getCustomKeybinds`, `handleEditorAction`, `getNumericValue`. Shared widget helpers live in `src/widgets/shared/`.
+Each widget is a class implementing the `Widget` interface in `src/types/Widget.ts`. Required methods: `getDefaultColor`, `getDescription`, `getDisplayName`, `getCategory`, `getEditorDisplay`, `render`, `supportsRawValue`, `supportsColors`. Optional: `renderEditor` (Ink editor UI), `getCustomKeybinds`, `handleEditorAction`, `getNumericValue`, `getColorTierPercent` (opts the widget into color tiers). Shared widget helpers live in `src/widgets/shared/`.
 
 **Registration is manifest-driven** — to add a widget:
 1. Create the class in `src/widgets/`.

@@ -67,4 +67,28 @@ describe('color sanitize helpers', () => {
         expect(sanitized[0]?.[1]?.color).toBe('hex:ABCDEF');
         expect(sanitized[0]?.[1]?.backgroundColor).toBeUndefined();
     });
+
+    it('detects and resets custom tier colors, keeping the percentages', () => {
+        const lines: WidgetItem[][] = [[{
+            id: '1',
+            type: 'context-bar',
+            colorTiers: {
+                enabled: true,
+                tiers: [
+                    { min: 0, max: 59, color: 'cyan' },
+                    { min: 60, max: 100, color: 'hex:FF0000' }
+                ]
+            }
+        }]];
+
+        expect(hasCustomWidgetColors(lines)).toBe(true);
+        expect(sanitizeLinesForColorLevel(lines, 3)[0]?.[0]?.colorTiers).toEqual(lines[0]?.[0]?.colorTiers);
+        expect(sanitizeLinesForColorLevel(lines, 2)[0]?.[0]?.colorTiers).toEqual({
+            enabled: true,
+            tiers: [
+                { min: 0, max: 59, color: 'cyan' },
+                { min: 60, max: 100, color: 'orange' }
+            ]
+        });
+    });
 });

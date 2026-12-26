@@ -153,7 +153,7 @@ Widget-specific shortcuts:
 - **Session Usage / Weekly Usage**: `p` cycle percentage/full bar/short bar, `v` invert fill in progress mode
 - **Block Timer / Block Reset Timer**: `p` cycle time/full bar/short bar, `s` toggle compact time, `v` invert fill in progress mode
 - **Weekly Reset Timer**: `p` cycle time/full bar/short bar, `s` toggle compact time, `h` toggle hours-only, `v` invert fill in progress mode
-- **Context Bar**: `p` toggle full-width vs short progress bar
+- **Context Bar**: `p` toggle full-width vs short progress bar, `t` edit [color tiers](#color-tiers)
 - **Current Working Dir**: `h` home abbreviation, `s` segment editor, `f` fish-style path
 - **Skills**: `v` cycle view mode, `h` hide when empty, `l` edit list limit in list mode
 - **Input Speed / Output Speed / Total Speed**: `w` edit the rolling window in seconds
@@ -161,6 +161,44 @@ Widget-specific shortcuts:
 - **Custom Command**: `e` command, `w` max width, `t` timeout, `p` preserve ANSI colors
 - **Link**: `u` URL, `e` link text
 - **Vim Mode**: `f` cycle format, `n` toggle Nerd Font icons
+
+## Color Tiers
+
+The Context Bar can change color as the context fills up. This is off by default, and the bar then keeps the color you set in **Edit Colors**.
+
+To turn it on, open **Edit Lines**, select the Context Bar and press `t`. In the panel, `Space` switches tiers on or off, `↑/↓` selects a tier, `←/→` changes its color and `r` restores the defaults. `Enter` applies the change and `Esc` cancels. Save the configuration afterwards as usual (`Ctrl+S` or **Save & Exit**).
+
+| Context used | Default color |
+|---|---|
+| 0-24% | Green |
+| 25-49% | Bright Yellow |
+| 50-74% | Orange |
+| 75-100% | Red |
+
+The tiers are then stored on that widget in `~/.config/ccstatusline/settings.json`. The percentages can only be changed there. Edit the `colorTiers` part and leave the widget's `id` and `type` as they are:
+
+```json
+{
+  "id": "keep-the-id-that-is-already-there",
+  "type": "context-bar",
+  "colorTiers": {
+    "enabled": true,
+    "tiers": [
+      { "min": 0, "max": 29, "color": "green" },
+      { "min": 30, "max": 49, "color": "brightYellow" },
+      { "min": 50, "max": 74, "color": "orange" },
+      { "min": 75, "max": 100, "color": "red" }
+    ]
+  }
+}
+```
+
+- Use whole numbers and run from 0 to 100 in order. Each `min` has to be one more than the previous `max`.
+- You can use more or fewer than four tiers.
+- `color` takes a color name such as `brightRed`, or `ansi256:208` / `hex:FF8700` if your color level supports it.
+- If `tiers` is missing or not valid, the defaults are used. The panel shows a warning when it is there but not valid.
+
+A global foreground override wins over color tiers. Color tiers win over the text color of a Powerline theme. If a tier is hard to read on your theme's background, pick another color for it.
 
 ## Custom Widgets
 

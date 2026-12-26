@@ -291,8 +291,6 @@ export const ItemsEditor: React.FC<ItemsEditorProps> = ({ widgets, onUpdate, onB
     }
     helpText += ', ESC back';
 
-    // Build custom keybinds text
-    const customKeybindsText = customKeybinds.map(kb => kb.label).join(', ');
     const pickerActionLabel = widgetPicker?.action === 'add'
         ? 'Add Widget'
         : widgetPicker?.action === 'insert'
@@ -305,7 +303,8 @@ export const ItemsEditor: React.FC<ItemsEditorProps> = ({ widgets, onUpdate, onB
             widget: customEditorWidget.widget,
             onComplete: handleEditorComplete,
             onCancel: handleEditorCancel,
-            action: customEditorWidget.action
+            action: customEditorWidget.action,
+            settings
         });
     }
 
@@ -403,7 +402,17 @@ export const ItemsEditor: React.FC<ItemsEditorProps> = ({ widgets, onUpdate, onB
             ) : (
                 <Box flexDirection='column'>
                     <Text dimColor>{helpText}</Text>
-                    <Text dimColor>{customKeybindsText || ' '}</Text>
+                    <Text>
+                        {customKeybinds.length === 0 && ' '}
+                        {customKeybinds.map((kb, index) => (
+                            <React.Fragment key={kb.key}>
+                                {index > 0 && <Text dimColor>, </Text>}
+                                {kb.highlight
+                                    ? <Text bold color='#000000' backgroundColor='#ffd700'>{` ${kb.label} `}</Text>
+                                    : <Text dimColor>{kb.label}</Text>}
+                            </React.Fragment>
+                        ))}
+                    </Text>
                 </Box>
             )}
             {hasFlexSeparator && !widthDetectionAvailable && (

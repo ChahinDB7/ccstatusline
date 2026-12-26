@@ -4,7 +4,10 @@ import type {
     RenderContext,
     WidgetItem
 } from '../types';
-import { getColorLevelString } from '../types/ColorLevel';
+import {
+    getColorLevelString,
+    type ColorLevelString
+} from '../types/ColorLevel';
 import type { Settings } from '../types/Settings';
 
 import {
@@ -12,6 +15,11 @@ import {
     stripSgrCodes,
     truncateStyledText
 } from './ansi';
+import {
+    areColorTiersEnabled,
+    getColorForPercent,
+    getColorTiers
+} from './color-tiers';
 import {
     applyColors,
     bgToFg,
@@ -64,6 +72,28 @@ function resolveEffectiveTerminalWidth(
     }
 
     return null;
+}
+
+function getTierColor(
+    widget: WidgetItem,
+    context: RenderContext,
+    bgColor: string | undefined,
+    colorLevel: ColorLevelString
+): string | undefined {
+    if (!areColorTiersEnabled(widget)) {
+        return undefined;
+    }
+
+    const percent = getWidget(widget.type)?.getColorTierPercent?.(context, widget) ?? null;
+    if (percent === null) {
+        return undefined;
+    }
+
+    const tierColor = getColorForPercent(getColorTiers(widget), percent);
+
+    // Same color as the background would make the text invisible, so skip the tier
+    const tierCode = getColorAnsiCode(tierColor, colorLevel);
+    return tierCode && tierCode === getColorAnsiCode(bgToFg(bgColor), colorLevel) ? undefined : tierColor;
 }
 
 function renderPowerlineStatusLine(
@@ -202,6 +232,8 @@ function renderPowerlineStatusLine(
                     widgetColorIndex++;
                 }
             }
+
+            fgColor = getTierColor(widget, context, bgColor, colorLevel) ?? fgColor;
 
             // Apply override FG color if set (overrides theme)
             if (settings.overrideForegroundColor && settings.overrideForegroundColor !== 'none') {
@@ -627,6 +659,15 @@ export function renderStatusLine(
             preRenderedWidgets,
             preCalculatedMaxWidths
         );
+
+    // Swap the tier color in up front so separators that inherit colors pick it up too
+    const overrideBg = settings.overrideBackgroundColor && settings.overrideBackgroundColor !== 'none'
+        ? settings.overrideBackgroundColor
+        : undefined;
+    widgets = widgets.map((widget) => {
+        const tierColor = getTierColor(widget, context, overrideBg ?? widget.backgroundColor, colorLevel);
+        return tierColor ? { ...widget, color: tierColor } : widget;
+    });
 
     // Helper to apply colors with optional background and bold override
     const applyColorsWithOverride = (text: string, foregroundColor?: string, backgroundColor?: string, bold?: boolean): string => {

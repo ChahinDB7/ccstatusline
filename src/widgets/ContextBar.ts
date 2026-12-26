@@ -4,14 +4,21 @@ import type {
     CustomKeybind,
     Widget,
     WidgetEditorDisplay,
+    WidgetEditorProps,
     WidgetItem
 } from '../types/Widget';
+import { areColorTiersEnabled } from '../utils/color-tiers';
 import { getContextWindowMetrics } from '../utils/context-window';
 import {
     getContextConfig,
     getModelContextIdentifier
 } from '../utils/model-context';
 import { makeUsageProgressBar } from '../utils/usage';
+
+import {
+    getColorTiersKeybind,
+    renderColorTiersEditor
+} from './shared/color-tiers-editor';
 
 type DisplayMode = 'progress' | 'progress-short';
 
@@ -28,6 +35,42 @@ function formatTokens(n: number): string {
     return Number.isInteger(m) ? `${m}m` : `${m.toFixed(1)}m`;
 }
 
+interface ContextUsage {
+    used: number;
+    total: number;
+    percent: number;
+}
+
+function getContextUsage(context: RenderContext): ContextUsage | null {
+    if (context.isPreview) {
+        return { used: 50000, total: 200000, percent: 25 };
+    }
+
+    const contextWindowMetrics = getContextWindowMetrics(context.data);
+
+    let total = contextWindowMetrics.windowSize;
+    let used = contextWindowMetrics.contextLengthTokens;
+
+    if (used === null && context.tokenMetrics) {
+        used = context.tokenMetrics.contextLength;
+    }
+
+    if (total === null && context.tokenMetrics) {
+        const modelIdentifier = getModelContextIdentifier(context.data?.model);
+        total = getContextConfig(modelIdentifier).maxTokens;
+    }
+
+    if (used === null || total === null || total <= 0) {
+        return null;
+    }
+
+    return {
+        used,
+        total,
+        percent: Math.max(0, Math.min(100, (used / total) * 100))
+    };
+}
+
 export class ContextBarWidget implements Widget {
     getDefaultColor(): string { return 'blue'; }
     getDescription(): string { return 'Shows context usage as a progress bar'; }
@@ -40,6 +83,9 @@ export class ContextBarWidget implements Widget {
 
         if (mode === 'progress-short') {
             modifiers.push('short bar');
+        }
+        if (areColorTiersEnabled(item)) {
+            modifiers.push('color tiers');
         }
 
         return {
@@ -69,38 +115,29 @@ export class ContextBarWidget implements Widget {
         const displayMode = getDisplayMode(item);
         const barWidth = displayMode === 'progress' ? 22 : 11;
 
-        if (context.isPreview) {
-            return `${makeUsageProgressBar(25, barWidth)} 50k/200k (25%)`;
-        }
+        const usage = getContextUsage(context);
 
-        const contextWindowMetrics = getContextWindowMetrics(context.data);
-
-        let total = contextWindowMetrics.windowSize;
-        let used = contextWindowMetrics.contextLengthTokens;
-
-        if (used === null && context.tokenMetrics) {
-            used = context.tokenMetrics.contextLength;
-        }
-
-        if (total === null && context.tokenMetrics) {
-            const modelIdentifier = getModelContextIdentifier(context.data?.model);
-            total = getContextConfig(modelIdentifier).maxTokens;
-        }
-
-        if (used === null || total === null || total <= 0) {
+        if (!usage) {
             return null;
         }
 
-        const percent = (used / total) * 100;
-        const clampedPercent = Math.max(0, Math.min(100, percent));
-
-        return `${makeUsageProgressBar(clampedPercent, barWidth)} ${formatTokens(used)}/${formatTokens(total)} (${Math.round(clampedPercent)}%)`;
+        const { used, total, percent } = usage;
+        return `${makeUsageProgressBar(percent, barWidth)} ${formatTokens(used)}/${formatTokens(total)} (${Math.round(percent)}%)`;
     }
 
     getCustomKeybinds(): CustomKeybind[] {
         return [
-            { key: 'p', label: '(p)rogress toggle', action: 'toggle-progress' }
+            { key: 'p', label: '(p)rogress toggle', action: 'toggle-progress' },
+            getColorTiersKeybind()
         ];
+    }
+
+    renderEditor(props: WidgetEditorProps): React.ReactElement {
+        return renderColorTiersEditor(props);
+    }
+
+    getColorTierPercent(context: RenderContext): number | null {
+        return getContextUsage(context)?.percent ?? null;
     }
 
     supportsRawValue(): boolean { return true; }

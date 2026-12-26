@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import { getColorLevelString } from '../../types/ColorLevel';
 import type { Settings } from '../../types/Settings';
 import type { WidgetItem } from '../../types/Widget';
+import { areColorTiersEnabled } from '../../utils/color-tiers';
 import {
     applyColors,
     getAvailableBackgroundColorsForUI,
@@ -461,6 +462,10 @@ export const ColorMenu: React.FC<ColorMenuProps> = ({ widgets, lineIndex, settin
                         <Box marginTop={1}>
                             <Text> </Text>
                         </Box>
+                    )}
+                    {selectedWidget && !editingBackground && areColorTiersEnabled(selectedWidget)
+                        && getWidget(selectedWidget.type)?.getColorTierPercent && (
+                        <Text color='yellow'>⚠ Color tiers are on for this widget. This color only shows when they are off.</Text>
                     )}
                 </>
             )}

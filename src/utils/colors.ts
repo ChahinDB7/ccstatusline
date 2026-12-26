@@ -28,6 +28,9 @@ function createColorMap(): ColorEntry[] {
         { name: 'brightCyan', displayName: 'Bright Cyan', isBackground: false, ansi16: chalk.cyanBright, ansi256: chalk.ansi256(80), truecolor: chalk.hex('#34e2e2') },
         { name: 'brightWhite', displayName: 'Bright White', isBackground: false, ansi16: chalk.whiteBright, ansi256: chalk.ansi256(231), truecolor: chalk.hex('#eeeeec') },
 
+        // The basic 16 colors have no orange, so plain yellow stands in for it there
+        { name: 'orange', displayName: 'Orange', isBackground: false, ansi16: chalk.yellow, ansi256: chalk.ansi256(208), truecolor: chalk.hex('#ff8700') },
+
         // Background colors - match foreground indices for consistency
         { name: 'bgBlack', displayName: 'Black', isBackground: true, ansi16: chalk.bgBlack, ansi256: chalk.bgAnsi256(16), truecolor: chalk.bgHex('#000000') },
         { name: 'bgRed', displayName: 'Red', isBackground: true, ansi16: chalk.bgRed, ansi256: chalk.bgAnsi256(160), truecolor: chalk.bgHex('#cc0000') },
@@ -220,6 +223,18 @@ export function getColorAnsiCode(colorName: string | undefined, colorLevel: 'ans
 export function getColorDisplayName(colorName: string): string {
     const colorEntry = COLOR_MAP.find(c => c.name === colorName);
     return colorEntry?.displayName ?? colorName;
+}
+
+export function isForegroundColor(colorName: string): boolean {
+    if (/^hex:[0-9A-Fa-f]{6}$/.test(colorName)) {
+        return true;
+    }
+
+    if (/^ansi256:\d{1,3}$/.test(colorName)) {
+        return Number(colorName.substring(8)) <= 255;
+    }
+
+    return COLOR_MAP.some(c => !c.isBackground && c.name === colorName);
 }
 
 export function getAvailableColors(): string[] {

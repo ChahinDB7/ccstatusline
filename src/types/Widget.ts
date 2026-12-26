@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ColorTiersSchema } from './ColorTiers';
 import type { RenderContext } from './RenderContext';
 import type { Settings } from './Settings';
 
@@ -20,7 +21,10 @@ export const WidgetItemSchema = z.object({
     timeout: z.number().optional(),
     merge: z.union([z.boolean(), z.literal('no-padding')]).optional(),
     hide: z.boolean().optional(),
-    metadata: z.record(z.string(), z.string()).optional()
+    colorTiers: ColorTiersSchema.optional().catch(undefined),
+    // Values are strings, but accept a hand-written true or 5 too. Rejecting them
+    // would fail the whole settings file and reset it to defaults.
+    metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]).transform(String)).optional()
 });
 
 // Inferred types from Zod schemas
@@ -45,6 +49,8 @@ export interface Widget {
     supportsColors(item: WidgetItem): boolean;
     handleEditorAction?(action: string, item: WidgetItem): WidgetItem | null;
     getNumericValue?(context: RenderContext, item: WidgetItem): number | null;
+    // The 0-100 value color tiers go by. Only widgets that support tiers have this.
+    getColorTierPercent?(context: RenderContext, item: WidgetItem): number | null;
 }
 
 export interface WidgetEditorProps {
@@ -52,10 +58,12 @@ export interface WidgetEditorProps {
     onComplete: (updatedWidget: WidgetItem) => void;
     onCancel: () => void;
     action?: string;
+    settings?: Settings;
 }
 
 export interface CustomKeybind {
     key: string;
     label: string;
     action: string;
+    highlight?: boolean; // Make the hint stand out from the other shortcuts
 }

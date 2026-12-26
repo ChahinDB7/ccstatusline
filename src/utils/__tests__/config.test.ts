@@ -211,6 +211,27 @@ describe('config utilities', () => {
         expect(onDiskAfterSave.lines[0]?.[1]?.type).toBe('git-review');
     });
 
+    it('keeps the config when color tiers or metadata were edited by hand', async () => {
+        const { settingsPath, configDir, backupPath } = getSettingsPaths();
+        fs.mkdirSync(configDir, { recursive: true });
+        const tiers = [{ min: 0, max: 29, color: 'green' }, { min: 31, max: 100, color: 'red' }];
+        fs.writeFileSync(settingsPath, JSON.stringify({
+            version: CURRENT_VERSION,
+            lines: [[
+                { id: '1', type: 'context-bar', colorTiers: { enabled: true, tiers } },
+                { id: '2', type: 'skills', metadata: { listLimit: 5 } }
+            ]]
+        }), 'utf-8');
+
+        const settings = await loadSettings();
+        expect(settings.lines[0]?.[0]?.colorTiers).toEqual({ enabled: true, tiers });
+        expect(settings.lines[0]?.[1]?.metadata).toEqual({ listLimit: '5' });
+        expect(fs.existsSync(backupPath)).toBe(false);
+
+        await saveSettings(settings);
+        expect((await loadSettings()).lines[0]?.[0]?.colorTiers).toEqual({ enabled: true, tiers });
+    });
+
     it('defaults to MIN_LINE_COUNT lines with the extra lines empty', () => {
         expect(MIN_LINE_COUNT).toBe(5);
         expect(DEFAULT_SETTINGS.lines).toHaveLength(MIN_LINE_COUNT);
