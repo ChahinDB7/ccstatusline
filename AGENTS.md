@@ -76,7 +76,7 @@ Widgets are grouped by `getCategory()` into families: Claude metadata (Model, Ve
 - **git.ts / git-remote.ts / git-review-cache.ts** — `runGit`/`runGitArgs` wrappers (`execSync`), origin/upstream/fork resolution, and PR-review caching.
 
 ### Config & integration (src/utils/)
-- **config.ts** — loads/saves ccstatusline settings at `~/.config/ccstatusline/settings.json`; on load it runs **migrations.ts** (versioned v1→v2→v3, `migrateConfig`/`CURRENT_VERSION`) and backs up unparseable files. Settings are Zod-validated (`src/types/Settings.ts`).
+- **config.ts** — loads/saves ccstatusline settings at `~/.config/ccstatusline/settings.json`; on load it runs **migrations.ts** (versioned v1→v2→v3, `migrateConfig`/`CURRENT_VERSION`) and backs up unparseable files. Settings are Zod-validated (`src/types/Settings.ts`). A missing settings file is created from `default_config/settings.json`, which is imported so the build bundles it; `bun run defaults:save` updates that file from your current settings. A broken settings file never gets it: it is backed up and replaced with the built-in schema defaults plus a red warning line (and left untouched if the backup fails).
 - **claude-settings.ts** — reads/writes Claude Code's `settings.json`. Resolves the config dir from `CLAUDE_CONFIG_DIR`, falling back to `~/.claude`. Holds the install-command constants and detects/updates the `statusLine` entry.
 - **hooks.ts** — installs/removes Claude Code hooks tagged `ccstatusline-managed` (used to capture skill invocations, etc.).
 

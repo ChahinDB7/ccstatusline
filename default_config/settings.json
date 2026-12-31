@@ -1,0 +1,179 @@
+{
+  "version": 3,
+  "lines": [
+    [
+      {
+        "id": "6f43469b-c7ca-47f1-ba77-9955c327e262",
+        "type": "context-bar",
+        "colorTiers": {
+          "enabled": true,
+          "tiers": [
+            {
+              "min": 0,
+              "max": 24,
+              "color": "green"
+            },
+            {
+              "min": 25,
+              "max": 49,
+              "color": "brightYellow"
+            },
+            {
+              "min": 50,
+              "max": 74,
+              "color": "orange"
+            },
+            {
+              "min": 75,
+              "max": 100,
+              "color": "red"
+            }
+          ]
+        }
+      },
+      {
+        "id": "62e76896-120d-477f-a587-85fb7c2e188d",
+        "type": "separator",
+        "character": "|"
+      },
+      {
+        "id": "1",
+        "type": "tokens-input",
+        "color": "brightBlue"
+      },
+      {
+        "id": "2",
+        "type": "separator"
+      },
+      {
+        "id": "3",
+        "type": "tokens-output",
+        "color": "brightMagenta"
+      },
+      {
+        "id": "4",
+        "type": "separator"
+      },
+      {
+        "id": "ce9e6017-4969-482a-946e-d87b8b820078",
+        "type": "output-speed",
+        "color": ""
+      }
+    ],
+    [
+      {
+        "id": "02417c81-30d7-4fec-aae2-603d369c21ad",
+        "type": "weekly-usage",
+        "color": "brightCyan"
+      },
+      {
+        "id": "2db481c1-359e-4213-862f-3e5fe1202c02",
+        "type": "separator",
+        "character": "|"
+      },
+      {
+        "id": "2d1459a2-5db9-4193-9b96-4958879e9872",
+        "type": "weekly-reset-timer",
+        "color": "brightGreen"
+      },
+      {
+        "id": "0c0f6188-d62b-4fad-9ffe-8a5f6e76dde6",
+        "type": "separator"
+      },
+      {
+        "id": "841cc86b-8b55-418a-aeaa-2fccf9bfbc4f",
+        "type": "model",
+        "color": "brightRed"
+      },
+      {
+        "id": "b1bf9ff8-e38a-4fa8-bcc6-211bf1d7fc28",
+        "type": "separator"
+      },
+      {
+        "id": "e8d5aeaf-d933-4b18-be9a-a1b38a6fbc1b",
+        "type": "current-working-folder",
+        "color": "brightYellow"
+      }
+    ],
+    [
+      {
+        "id": "1164926c-abf3-4bf2-8af3-7b33b0e60aa1",
+        "type": "tokens-tool-outputs",
+        "color": "red"
+      },
+      {
+        "id": "518f5d14-0794-4241-9f9d-3dd76420b9e4",
+        "type": "separator"
+      },
+      {
+        "id": "d79c4195-6aff-4cf1-8683-3bc96efe8b4e",
+        "type": "tokens-tool-calls",
+        "color": "yellow"
+      },
+      {
+        "id": "17660c67-1cc1-444a-8b50-1a1e1983349e",
+        "type": "separator",
+        "character": "|"
+      },
+      {
+        "id": "e2c750db-ce56-49fb-a0df-81e8bde25caa",
+        "type": "tokens-assistant",
+        "color": "brightMagenta"
+      },
+      {
+        "id": "184c5c33-3e21-4fcc-baa9-13983e8b867d",
+        "type": "separator",
+        "character": "|"
+      },
+      {
+        "id": "2ce20262-58a4-489e-b6e3-052bdf58a573",
+        "type": "tokens-user",
+        "color": "brightCyan"
+      }
+    ],
+    [
+      {
+        "id": "9f4a0089-b7f8-47d3-9622-72a02f6ce267",
+        "type": "claude-session-id",
+        "color": "magenta"
+      },
+      {
+        "id": "3c7ce24e-1f0c-4330-8c2a-1c0f44d6ee99",
+        "type": "separator"
+      },
+      {
+        "id": "9e2917a7-e80a-4892-9852-b254f635a3f9",
+        "type": "thinking-effort"
+      },
+      {
+        "id": "367904d3-67d3-4477-989b-40d4c509bab5",
+        "type": "separator"
+      },
+      {
+        "id": "9d7cbf43-79e0-4283-a688-510e96d31456",
+        "type": "remote-control",
+        "color": "brightGreen"
+      }
+    ],
+    []
+  ],
+  "flexMode": "full-minus-40",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  }
+}

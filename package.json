@@ -12,9 +12,11 @@
   ],
   "scripts": {
     "start": "bun run src/ccstatusline.ts",
+    "prebuild": "bun test default-config",
     "build": "rm -rf dist/* ; bun build src/ccstatusline.ts --target=node --outfile=dist/ccstatusline.js --target-version=14",
     "postbuild": "bun run scripts/replace-version.ts",
     "example": "cat scripts/payload.example.json | bun start",
+    "defaults:save": "cp \"$HOME/.config/ccstatusline/settings.json\" default_config/settings.json && bun test default-config",
     "prepublishOnly": "bun run build",
     "lint": "bun tsc --noEmit && eslint . --config eslint.config.js --max-warnings=0",
     "lint:fix": "bun tsc --noEmit && eslint . --config eslint.config.js --max-warnings=0 --fix",

@@ -201,6 +201,8 @@ The localizations in this section are third-party forks maintained outside this 
 
 ## 🚀 Quick Start
 
+> **Using this fork?** `npx` and `bunx` download the upstream package, which doesn't have this fork's widgets or default layout. Clone the repo and build it instead, see [Default Settings](docs/DEVELOPMENT.md#default-settings).
+
 ### No installation needed! Use directly with npx or bunx:
 
 ```bash

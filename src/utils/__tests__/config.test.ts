@@ -12,10 +12,12 @@ import {
     type MockInstance
 } from 'vitest';
 
+import defaultConfig from '../../../default_config/settings.json';
 import {
     CURRENT_VERSION,
     DEFAULT_SETTINGS,
     MIN_LINE_COUNT,
+    SettingsSchema,
     type Settings
 } from '../../types/Settings';
 import type { WidgetItem } from '../../types/Widget';
@@ -40,6 +42,16 @@ function getSettingsPaths(): { configDir: string; settingsPath: string; backupPa
 
 function getClaudeConfigDir(): string {
     return path.join(MOCK_HOME_DIR, '.claude');
+}
+
+function expectBrokenFileSettings(settingsPath: string): void {
+    const written = JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) as Settings;
+    expect(written.version).toBe(CURRENT_VERSION);
+    expect(written.lines).toHaveLength(MIN_LINE_COUNT);
+    // A warning, then the plain built-in layout. Never the default_config one.
+    expect(written.lines[0]?.[0]?.customText).toBe('BROKEN settings.json, see settings.bak');
+    expect(written.lines[1]).toEqual(DEFAULT_SETTINGS.lines[0]);
+    expect(written.lines.slice(2).flat()).toEqual([]);
 }
 
 describe('config utilities', () => {
@@ -81,12 +93,9 @@ describe('config utilities', () => {
         expect(settings.version).toBe(CURRENT_VERSION);
         expect(fs.existsSync(settingsPath)).toBe(true);
 
-        const onDisk = JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) as {
-            version?: number;
-            lines?: unknown[];
-        };
-        expect(onDisk.version).toBe(CURRENT_VERSION);
-        expect(Array.isArray(onDisk.lines)).toBe(true);
+        const onDisk = JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) as unknown;
+        expect(onDisk).toEqual(SettingsSchema.parse(defaultConfig));
+        expect(settings).toEqual(await loadSettings());
         expect(consoleErrorSpy).toHaveBeenCalledWith(
             expect.stringContaining('Default settings written to')
         );
@@ -103,8 +112,7 @@ describe('config utilities', () => {
         expect(fs.existsSync(backupPath)).toBe(true);
         expect(fs.readFileSync(backupPath, 'utf-8')).toBe('{ invalid json');
 
-        const recovered = JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) as { version?: number };
-        expect(recovered.version).toBe(CURRENT_VERSION);
+        expectBrokenFileSettings(settingsPath);
         expect(consoleErrorSpy).toHaveBeenCalledWith(
             'Failed to parse settings.json, backing up and using defaults'
         );
@@ -125,8 +133,7 @@ describe('config utilities', () => {
 
         expect(settings.version).toBe(CURRENT_VERSION);
         expect(fs.existsSync(backupPath)).toBe(true);
-        const recovered = JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) as { version?: number };
-        expect(recovered.version).toBe(CURRENT_VERSION);
+        expectBrokenFileSettings(settingsPath);
         expect(consoleErrorSpy).toHaveBeenCalledWith(
             'Invalid v1 settings format:',
             expect.anything()
@@ -137,6 +144,30 @@ describe('config utilities', () => {
         expect(consoleErrorSpy).toHaveBeenCalledWith(
             expect.stringContaining('Default settings written to')
         );
+    });
+
+    it('leaves a broken file alone when it cannot be backed up', async () => {
+        const { settingsPath, backupPath, configDir } = getSettingsPaths();
+        fs.mkdirSync(configDir, { recursive: true });
+        fs.mkdirSync(backupPath); // a folder in the way makes the backup fail
+        fs.writeFileSync(settingsPath, '{ invalid json', 'utf-8');
+
+        const settings = await loadSettings();
+
+        expect(settings.lines[0]?.[0]?.customText).toBe('BROKEN settings.json, backup failed');
+        expect(fs.readFileSync(settingsPath, 'utf-8')).toBe('{ invalid json');
+    });
+
+    it('treats a dangling link as broken, not missing', async () => {
+        const { settingsPath, configDir } = getSettingsPaths();
+        const target = path.join(configDir, 'not-there.json');
+        fs.mkdirSync(configDir, { recursive: true });
+        fs.symlinkSync(target, settingsPath);
+
+        const settings = await loadSettings();
+
+        expect(settings.lines[0]?.[0]?.customText).toBe('BROKEN settings.json, backup failed');
+        expect(fs.existsSync(target)).toBe(false);
     });
 
     it('migrates older versioned settings and persists migrated result', async () => {

@@ -27,7 +27,9 @@ export const SettingsSchema_v1 = z.object({
     globalBold: z.boolean().optional()
 });
 
-// Main settings schema with defaults
+// Main settings schema. The defaults here fill in fields that a settings file
+// leaves out, and stand in for a broken file. A new install (no file yet)
+// starts from default_config/settings.json instead.
 export const SettingsSchema = z.object({
     version: z.number().default(CURRENT_VERSION),
     lines: z.array(z.array(WidgetItemSchema))

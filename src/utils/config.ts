@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+import defaultConfig from '../../default_config/settings.json';
 import {
     CURRENT_VERSION,
     MIN_LINE_COUNT,
@@ -25,6 +26,8 @@ const mkdir = fs.promises.mkdir;
 const DEFAULT_SETTINGS_PATH = path.join(os.homedir(), '.config', 'ccstatusline', 'settings.json');
 
 let settingsPath = DEFAULT_SETTINGS_PATH;
+
+export const BROKEN_SETTINGS_WARNING_ID = 'broken-settings-warning';
 
 export function initConfigPath(filePath?: string): void {
     settingsPath = filePath ? path.resolve(filePath) : DEFAULT_SETTINGS_PATH;
@@ -80,46 +83,87 @@ async function writeSettingsJson(settings: unknown, paths: SettingsPaths): Promi
     await writeFile(paths.settingsPath, JSON.stringify(settings, null, 2), 'utf-8');
 }
 
-async function backupBadSettings(paths: SettingsPaths): Promise<void> {
+async function backupBadSettings(paths: SettingsPaths): Promise<boolean> {
     try {
-        if (fs.existsSync(paths.settingsPath)) {
-            const content = await readFile(paths.settingsPath, 'utf-8');
-            await writeFile(paths.settingsBackupPath, content, 'utf-8');
-            console.error(`Bad settings backed up to ${paths.settingsBackupPath}`);
-        }
+        const content = await readFile(paths.settingsPath, 'utf-8');
+        await writeFile(paths.settingsBackupPath, content, 'utf-8');
+        console.error(`Bad settings backed up to ${paths.settingsBackupPath}`);
+        return true;
     } catch (error) {
         console.error('Failed to backup bad settings:', error);
+        return false;
     }
 }
 
-async function writeDefaultSettings(paths: SettingsPaths): Promise<Settings> {
-    const defaults = SettingsSchema.parse({});
-    const settingsWithVersion = {
-        ...defaults,
-        version: CURRENT_VERSION
-    };
-
+// existsSync() is also false for a dangling link or a folder we can't open.
+// Those are broken, not missing, so they must not get the default_config layout.
+function isMissing(filePath: string): boolean {
     try {
-        await writeSettingsJson(settingsWithVersion, paths);
+        fs.lstatSync(filePath);
+        return false;
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === 'ENOENT';
+    }
+}
+
+function prepareLines(settings: Settings): Settings {
+    return {
+        ...settings,
+        lines: ensureMinimumLines(upgradeLegacyWidgetTypes(settings.lines))
+    };
+}
+
+async function writeNewSettings(settings: Settings, paths: SettingsPaths): Promise<Settings> {
+    try {
+        await writeSettingsJson(settings, paths);
         console.error(`Default settings written to ${paths.settingsPath}`);
     } catch (error) {
         console.error('Failed to write default settings:', error);
     }
 
-    return defaults;
+    return prepareLines(settings);
+}
+
+// What a new install starts with: default_config/settings.json. The build puts
+// that file inside dist/, so rebuild after changing it.
+async function writeDefaultSettings(paths: SettingsPaths): Promise<Settings> {
+    return await writeNewSettings(SettingsSchema.parse(defaultConfig), paths);
+}
+
+// Shown for a broken settings file. Deliberately not the default_config layout:
+// it's the plain built-in one with a red warning on top, so it's easy to spot.
+// Keep the warning short, an 80 column terminal only has room for 40 characters.
+function getBrokenFileSettings(warningText: string): Settings {
+    const builtIn = SettingsSchema.parse({});
+    const warning: WidgetItem = {
+        id: BROKEN_SETTINGS_WARNING_ID,
+        type: 'custom-text',
+        color: 'brightWhite',
+        backgroundColor: 'bgRed',
+        bold: true,
+        customText: warningText
+    };
+
+    // Drop the last empty line so the line count stays the same
+    return { ...builtIn, lines: [[warning], ...builtIn.lines.slice(0, -1)] };
 }
 
 async function recoverWithDefaults(paths: SettingsPaths): Promise<Settings> {
-    await backupBadSettings(paths);
-    return await writeDefaultSettings(paths);
+    const fileName = path.basename(paths.settingsPath);
+
+    // Never overwrite a file that could not be copied first
+    if (!await backupBadSettings(paths))
+        return prepareLines(getBrokenFileSettings(`BROKEN ${fileName}, backup failed`));
+
+    const backupName = path.basename(paths.settingsBackupPath);
+    return await writeNewSettings(getBrokenFileSettings(`BROKEN ${fileName}, see ${backupName}`), paths);
 }
 
 export async function loadSettings(): Promise<Settings> {
     const paths = getSettingsPaths();
 
     try {
-        // Check if settings file exists
-        if (!fs.existsSync(paths.settingsPath))
+        if (isMissing(paths.settingsPath))
             return await writeDefaultSettings(paths);
 
         const content = await readFile(paths.settingsPath, 'utf-8');
@@ -160,10 +204,7 @@ export async function loadSettings(): Promise<Settings> {
             return await recoverWithDefaults(paths);
         }
 
-        return {
-            ...result.data,
-            lines: ensureMinimumLines(upgradeLegacyWidgetTypes(result.data.lines))
-        };
+        return prepareLines(result.data);
     } catch (error) {
         // Any other error, backup and write defaults
         console.error('Error loading settings:', error);
