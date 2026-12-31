@@ -25,6 +25,7 @@ import {
     getTranscriptMakeup
 } from './utils/jsonl';
 import { advanceGlobalPowerlineThemeIndex } from './utils/powerline-theme-index';
+import { waitForRemoteControl } from './utils/remote-control';
 import {
     calculateMaxWidthsFromPreRendered,
     preRenderAllWidgets,
@@ -148,6 +149,10 @@ async function renderMultipleLines(data: StatusJSON) {
     let skillsMetrics: SkillsMetrics | null = null;
     if (data.session_id) {
         skillsMetrics = getSkillsMetrics(data.session_id);
+    }
+
+    if (lines.some(line => line.some(item => item.type === 'remote-control'))) {
+        await waitForRemoteControl(data.session_id, data.transcript_path);
     }
 
     // Create render context

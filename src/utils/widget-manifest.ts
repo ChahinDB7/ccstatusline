@@ -69,6 +69,7 @@ export const WIDGET_MANIFEST: WidgetManifestEntry[] = [
     { type: 'claude-session-id', create: () => new widgets.ClaudeSessionIdWidget() },
     { type: 'claude-account-email', create: () => new widgets.ClaudeAccountEmailWidget() },
     { type: 'session-name', create: () => new widgets.SessionNameWidget() },
+    { type: 'remote-control', create: () => new widgets.RemoteControlWidget() },
     { type: 'free-memory', create: () => new widgets.FreeMemoryWidget() },
     { type: 'session-usage', create: () => new widgets.SessionUsageWidget() },
     { type: 'weekly-usage', create: () => new widgets.WeeklyUsageWidget() },

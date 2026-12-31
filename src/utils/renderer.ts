@@ -27,6 +27,7 @@ import {
     getPowerlineTheme
 } from './colors';
 import { calculateContextPercentage } from './context-percentage';
+import { findHiddenItems } from './hidden-widgets';
 import { getTerminalWidth } from './terminal';
 import { formatTokens } from './token-format';
 import { getWidget } from './widgets';
@@ -537,7 +538,8 @@ export function preRenderAllWidgets(
 
             const widgetImpl = getWidget(widget.type);
             if (!widgetImpl) {
-                // Unknown widget type - skip it entirely
+                // Unknown widget type - renders nothing, but keeps the indexes lined up
+                preRenderedLine.push({ content: '', plainLength: 0, widget });
                 continue;
             }
 
@@ -668,6 +670,11 @@ export function renderStatusLine(
         const tierColor = getTierColor(widget, context, overrideBg ?? widget.backgroundColor, colorLevel);
         return tierColor ? { ...widget, color: tierColor } : widget;
     });
+
+    // Drop hidden widgets and their separators before building the line
+    const hidden = findHiddenItems(widgets, preRenderedWidgets);
+    widgets = widgets.filter((_, index) => !hidden.has(index));
+    preRenderedWidgets = preRenderedWidgets.filter((_, index) => !hidden.has(index));
 
     // Helper to apply colors with optional background and bold override
     const applyColorsWithOverride = (text: string, foregroundColor?: string, backgroundColor?: string, bold?: boolean): string => {
@@ -881,20 +888,20 @@ export function renderStatusLine(
     // Build the final status line
     let statusLine: string;
 
-    if (hasFlexSeparator && terminalWidth) {
-        // Split elements by flex separators
-        const parts: string[][] = [[]];
-        let currentPart = 0;
+    // Split elements by flex separators
+    const parts: string[][] = [[]];
+    let currentPart = 0;
 
-        for (const elem of finalElements) {
-            if (elem === 'FLEX') {
-                currentPart++;
-                parts[currentPart] = [];
-            } else {
-                parts[currentPart]?.push(elem);
-            }
+    for (const elem of finalElements) {
+        if (hasFlexSeparator && elem === 'FLEX') {
+            currentPart++;
+            parts[currentPart] = [];
+        } else {
+            parts[currentPart]?.push(elem);
         }
+    }
 
+    if (hasFlexSeparator && terminalWidth) {
         // Calculate total length of all non-flex content
         const partLengths = parts.map((part) => {
             const joined = part.join('');
@@ -922,14 +929,9 @@ export function renderStatusLine(
             }
         }
     } else {
-        // No flex separator OR no width detected
-        if (hasFlexSeparator && !terminalWidth) {
-            // Treat flex separators as normal separators when width detection fails
-            statusLine = finalElements.map(e => e === 'FLEX' ? chalk.gray(' | ') : e).join('');
-        } else {
-            // Just join all elements normally
-            statusLine = finalElements.join('');
-        }
+        // No flex separator OR no width detected. Flex separators become normal
+        // ones, only between parts that have something in them.
+        statusLine = parts.map(part => part.join('')).filter(Boolean).join(chalk.gray(' | '));
     }
 
     // Truncate if the line exceeds the terminal width

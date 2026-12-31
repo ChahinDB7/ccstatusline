@@ -27,6 +27,7 @@ bun run example
 - **Claude Session ID** / **Session Name** / **Claude Account Email** - Show session identifiers plus the currently signed-in Claude account email.
 - **Thinking Effort** / **Vim Mode** / **Skills** - Show Claude thinking effort, the current vim editing mode, and skill activity from hook data.
 - **Session Clock** / **Session Cost** - Show elapsed session time and the current session cost in USD.
+- **Remote Control** - Shows `/rc` while Remote Control is on for the session and hides itself otherwise.
 
 ### Git
 
